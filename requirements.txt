@@ -1,0 +1,6 @@
+fastapi
+uvicorn[standard]
+opencv-python
+numpy
+openai-whisper
+torch     # 如果你装的是 CPU 版就行

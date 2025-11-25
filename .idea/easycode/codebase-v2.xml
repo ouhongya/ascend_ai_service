@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="com.obiscr.chatgpt.settings.EasyCodeState">
+    <option name="projectFiles" value="$PROJECT_DIR$/ocr/cls_module.py;C:/Users/Administrator/Desktop/fsdownload/ascend_ai_service/ocr/det_module.py;C:/Users/Administrator/Desktop/fsdownload/ascend_ai_service/ocr/ocr_config.yaml;C:/Users/Administrator/Desktop/fsdownload/ascend_ai_service/ocr/postprocess.py;C:/Users/Administrator/Desktop/fsdownload/ascend_ai_service/ocr/preprocess.py;C:/Users/Administrator/Desktop/fsdownload/ascend_ai_service/ocr/rec_module.py;C:/Users/Administrator/Desktop/fsdownload/ascend_ai_service/utils/box_utils.py;C:/Users/Administrator/Desktop/fsdownload/ascend_ai_service/utils/logger.py;C:/Users/Administrator/Desktop/fsdownload/ascend_ai_service/api_server.py;C:/Users/Administrator/Desktop/fsdownload/ascend_ai_service/asr_engine.py;C:/Users/Administrator/Desktop/fsdownload/ascend_ai_service/config.py;C:/Users/Administrator/Desktop/fsdownload/ascend_ai_service/ocr_engine.py;C:/Users/Administrator/Desktop/fsdownload/ascend_ai_service/text_utils.py" />
+  </component>
+</project>

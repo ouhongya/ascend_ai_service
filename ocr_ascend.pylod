@@ -1,0 +1,595 @@
+# ocr_ascend.py — Ascend OCR Engine with CTC Decode (PPOCRv4, DET+REC)
+# 适配 CANN 8.x / Ascend 310P:
+#  - get_input_dims / get_output_dims 返回 ({dict}, 0)
+#  - acl.rt.malloc 返回 (ptr, err)
+#  - REC 输出 dims = [1, 40, 6625]
+#  - DET 输出 dims 通常为 [1, 1, 960, 960]（DB 概率图）
+
+import acl
+import numpy as np
+import cv2
+import threading
+import traceback
+
+
+class AscendOCREngine:
+    _instance = None
+    _global_init = False
+    _lock = threading.Lock()
+
+    @staticmethod
+    def get_instance(det_model_path, rec_model_path, char_dict_path, device_id=0):
+        with AscendOCREngine._lock:
+            if AscendOCREngine._instance is None:
+                AscendOCREngine._instance = AscendOCREngine(
+                    det_model_path, rec_model_path, char_dict_path, device_id
+                )
+        return AscendOCREngine._instance
+
+    def __init__(self, det_model_path, rec_model_path, char_dict_path, device_id=0):
+        # 单例保护
+        if AscendOCREngine._instance is not None:
+            return
+
+        print("\n[OCR] Initializing Ascend OCR Engine ...")
+
+        # ---------------- ACL 全局初始化 ----------------
+        if not AscendOCREngine._global_init:
+            print("[ACL] init ...")
+            ret = acl.init()
+            print(f"[ACL] init ret = {ret}")
+            if ret != 0:
+                raise RuntimeError(f"acl.init failed: {ret}")
+            AscendOCREngine._global_init = True
+        else:
+            print("[ACL] Already initialized")
+
+        self.device_id = device_id
+        print(f"[ACL] set_device = {self.device_id}")
+        ret = acl.rt.set_device(self.device_id)
+        if ret != 0:
+            raise RuntimeError(f"acl.rt.set_device failed: {ret}")
+
+        self.context, ret = acl.rt.create_context(self.device_id)
+        print(f"[ACL] create_context ret = {ret}, ctx = {self.context}")
+        if ret != 0:
+            raise RuntimeError(f"acl.rt.create_context failed: {ret}")
+
+        # ---------------- 加载 DET 模型 ----------------
+        print(f"[MODEL] Loading DET = {det_model_path}")
+        self.det_id, ret = acl.mdl.load_from_file(det_model_path)
+        print(f"[MODEL] load DET ret = {ret}, det_id = {self.det_id}")
+        if ret != 0:
+            raise RuntimeError(f"load DET failed: {ret}")
+
+        # ---------------- 加载 REC 模型 ----------------
+        print(f"[MODEL] Loading REC = {rec_model_path}")
+        self.rec_id, ret = acl.mdl.load_from_file(rec_model_path)
+        print(f"[MODEL] load REC ret = {ret}, rec_id = {self.rec_id}")
+        if ret != 0:
+            raise RuntimeError(f"load REC failed: {ret}")
+
+        # ---------------- 创建 Desc ----------------
+        self.det_desc = acl.mdl.create_desc()
+        acl.mdl.get_desc(self.det_desc, self.det_id)
+
+        self.rec_desc = acl.mdl.create_desc()
+        acl.mdl.get_desc(self.rec_desc, self.rec_id)
+
+        # ---------------- I/O size（字节数） ----------------
+        print("[MODEL] Reading Input/Output Size ...")
+        raw_det_in = acl.mdl.get_input_size_by_index(self.det_desc, 0)
+        raw_det_out = acl.mdl.get_output_size_by_index(self.det_desc, 0)
+        raw_rec_in = acl.mdl.get_input_size_by_index(self.rec_desc, 0)
+        raw_rec_out = acl.mdl.get_output_size_by_index(self.rec_desc, 0)
+
+        print(f"[DEBUG] raw det_in_size  = {raw_det_in}")
+        print(f"[DEBUG] raw det_out_size = {raw_det_out}")
+        print(f"[DEBUG] raw rec_in_size  = {raw_rec_in}")
+        print(f"[DEBUG] raw rec_out_size = {raw_rec_out}")
+
+        self.det_in_size = self._fix_size(raw_det_in)
+        self.det_out_size = self._fix_size(raw_det_out)
+        self.rec_in_size = self._fix_size(raw_rec_in)
+        self.rec_out_size = self._fix_size(raw_rec_out)
+
+        print(f"[MODEL] det_in_size  = {self.det_in_size}")
+        print(f"[MODEL] det_out_size = {self.det_out_size}")
+        print(f"[MODEL] rec_in_size  = {self.rec_in_size}")
+        print(f"[MODEL] rec_out_size = {self.rec_out_size}")
+
+        # ---------------- 输入 dims / shape ----------------
+        print("[MODEL] Reading Input Dims ...")
+        raw_det_dims = acl.mdl.get_input_dims(self.det_desc, 0)
+        raw_rec_dims = acl.mdl.get_input_dims(self.rec_desc, 0)
+        print(f"[DEBUG] raw det_dims = {raw_det_dims}")
+        print(f"[DEBUG] raw rec_dims = {raw_rec_dims}")
+
+        self.det_shape = self._fix_input_shape(raw_det_dims)  # (1,3,H,W)
+        self.rec_shape = self._fix_input_shape(raw_rec_dims)  # (1,3,48,320)
+
+        print(f"[MODEL] det_shape = {self.det_shape}")
+        print(f"[MODEL] rec_shape = {self.rec_shape}")
+
+        # ---------------- DET 输出 dims / shape ----------------
+        print("[MODEL] Reading DET Output Dims ...")
+        raw_det_out_dims = acl.mdl.get_output_dims(self.det_desc, 0)
+        print(f"[DEBUG] raw_det_out_dims = {raw_det_out_dims}")
+        self.det_out_shape = self._fix_det_output_shape(raw_det_out_dims)
+        print(f"[MODEL] det_out_shape = {self.det_out_shape}")
+
+        # ---------------- REC 输出 dims / shape ----------------
+        print("[MODEL] Reading REC Output Dims ...")
+        raw_rec_out_dims = acl.mdl.get_output_dims(self.rec_desc, 0)
+        print(f"[DEBUG] raw_rec_out_dims = {raw_rec_out_dims}")
+        self.rec_out_shape = self._fix_output_shape(raw_rec_out_dims)
+        print(f"[MODEL] rec_out_shape = {self.rec_out_shape}")
+
+        # ---------------- 字典 / CTC 配置 ----------------
+        print("[DICT] Loading charset ...")
+        self.char_dict = self._load_charset(char_dict_path)
+        print(f"[DICT] Loaded {len(self.char_dict)} characters")
+
+        # 模型输出最后一维是 num_classes
+        self.num_classes = self.rec_out_shape[-1]
+        # CTC blank 假定为最后一个类别（Paddle 通常是这样）
+        self.blank_idx = self.num_classes - 1
+
+        if self.num_classes != len(self.char_dict) + 1:
+            print(
+                f"[WARN] num_classes={self.num_classes} != len(char_dict)+1={len(self.char_dict)+1}"
+            )
+
+        # DET 后处理参数（简化版 DB）
+        self.det_thresh = 0.3
+        self.det_box_thresh = 0.5
+        self.det_min_area = 10
+
+        self._released = False
+        print("[OCR] Engine Ready.\n")
+
+    # ============================================================
+    # size / dims 修正
+    # ============================================================
+    def _fix_size(self, size):
+        """
+        兼容：
+          - int
+          - (int,) / [int]
+        最终返回 int（字节数）
+        """
+        if isinstance(size, (tuple, list)):
+            for v in size:
+                try:
+                    iv = int(v)
+                    if iv > 0:
+                        return iv
+                except Exception:
+                    continue
+            raise RuntimeError(f"[ERROR] Cannot parse size: {size}")
+        else:
+            return int(size)
+
+    def _fix_input_shape(self, dims):
+        """
+        输入 dims:
+          - ({'name':'x','dimCount':4,'dims':[1,3,H,W]}, 0)
+        返回 (N,C,H,W)
+        """
+        print(f"[DEBUG] ENTER _fix_input_shape: raw dims = {dims}")
+
+        if isinstance(dims, tuple) and len(dims) >= 1:
+            dims = dims[0]
+
+        if isinstance(dims, dict) and "dims" in dims:
+            dd = dims["dims"]
+            if len(dd) != 4:
+                raise RuntimeError(f"[ERROR] input dims length != 4: {dd}")
+            N, C, H, W = dd
+            return (int(N), int(C), int(H), int(W))
+
+        raise RuntimeError(f"[ERROR] Unknown input dims format: {dims}")
+
+    def _fix_det_output_shape(self, dims):
+        """
+        DET 输出 dims:
+          - 一般为 ({..., 'dims':[1,1,H,W]}, 0)
+        """
+        print(f"[DEBUG] ENTER _fix_det_output_shape: raw dims = {dims}")
+
+        if isinstance(dims, tuple) and len(dims) >= 1:
+            dims = dims[0]
+
+        if isinstance(dims, dict) and "dims" in dims:
+            dd = dims["dims"]
+            return tuple(int(x) for x in dd)
+
+        raise RuntimeError(f"[ERROR] Unknown det output dims format: {dims}")
+
+    def _fix_output_shape(self, dims):
+        """
+        REC 输出 dims:
+          - ({..., 'dims':[1,40,6625]}, 0)
+        返回 (1, 40, 6625)
+        """
+        print(f"[DEBUG] ENTER _fix_output_shape: raw dims = {dims}")
+
+        if isinstance(dims, tuple) and len(dims) >= 1:
+            dims = dims[0]
+
+        if isinstance(dims, dict) and "dims" in dims:
+            dd = dims["dims"]
+            return tuple(int(x) for x in dd)
+
+        raise RuntimeError(f"[ERROR] Unknown rec output dims format: {dims}")
+
+    # ============================================================
+    # 设备 malloc + memcpy（兼容 malloc 返回 (ptr, err)）
+    # ============================================================
+    def _malloc(self, size):
+        size_int = int(size)
+        ret = acl.rt.malloc(size_int, 0)
+
+        # CANN 某些版本返回 (ptr, errCode)
+        if isinstance(ret, tuple):
+            if len(ret) == 2:
+                ptr, err = ret
+                if err != 0:
+                    raise RuntimeError(f"Device malloc failed, err = {err}")
+            else:
+                raise RuntimeError(f"[ERROR] Unknown tuple from malloc: {ret}")
+        else:
+            ptr = ret
+
+        if ptr is None:
+            raise RuntimeError("Device malloc failed")
+
+        return ptr
+
+    def _copy_h2d(self, device_ptr, host_np):
+        # 兼容 device_ptr = (ptr,0)
+        if isinstance(device_ptr, tuple):
+            device_ptr = device_ptr[0]
+
+        dst = int(device_ptr)
+        src = int(host_np.ctypes.data)
+        size = int(host_np.nbytes)
+
+        ret = acl.rt.memcpy(dst, size, src, size, 1)  # HOST_TO_DEVICE
+        if ret != 0:
+            raise RuntimeError(f"H2D memcpy failed: {ret}")
+
+    def _copy_d2h(self, host_np, device_ptr, size):
+        if isinstance(device_ptr, tuple):
+            device_ptr = device_ptr[0]
+
+        dst = int(host_np.ctypes.data)
+        src = int(device_ptr)
+        size_int = int(size)
+
+        ret = acl.rt.memcpy(dst, size_int, src, size_int, 2)  # DEVICE_TO_HOST
+        if ret != 0:
+            raise RuntimeError(f"D2H memcpy failed: {ret}")
+
+    # ============================================================
+    # 字典加载
+    # ============================================================
+    def _load_charset(self, path):
+        """
+        char_dict: {0:'一', 1:'二', ...}
+        模型 num_classes = len(dict) + 1（最后一个为 CTC blank）
+        """
+        d = {}
+        with open(path, "r", encoding="utf-8") as f:
+            for i, line in enumerate(f):
+                d[i] = line.strip()
+        return d
+
+    # ============================================================
+    # 图像预处理
+    # ============================================================
+    def _decode(self, b):
+        arr = np.frombuffer(b, np.uint8)
+        img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+        if img is None:
+            raise RuntimeError("cv2.imdecode failed, invalid image bytes")
+        return img
+
+    def _pre_img(self, img, shape_4d):
+        """
+        简单 resize + normalize：
+        - 输入 shape_4d: (N,C,H,W)
+        - 返回: (1,3,H,W) float32
+        """
+        _, _, H, W = shape_4d
+        H = int(H)
+        W = int(W)
+
+        r = cv2.resize(img, (W, H))
+        r = cv2.cvtColor(r, cv2.COLOR_BGR2RGB)
+        r = r.astype(np.float32) / 255.0
+        r = np.transpose(r, (2, 0, 1))[None]  # (1,3,H,W)
+        return r
+
+    # ============================================================
+    # DET 推理 + 简化版 DB 后处理
+    # ============================================================
+    def _infer_det(self, img_bgr):
+        """
+        输入原始 BGR 图像，返回若干 box:
+        box 为 ndarray (4,2)，坐标在原图坐标系中。
+        """
+        h0, w0, _ = img_bgr.shape
+        det_x = self._pre_img(img_bgr, self.det_shape)
+
+        # 推理
+        in_buf = self._malloc(self.det_in_size)
+        out_buf = self._malloc(self.det_out_size)
+
+        self._copy_h2d(in_buf, det_x)
+
+        ds_in = acl.mdl.create_dataset()
+        in_data = acl.create_data_buffer(in_buf, self.det_in_size)
+        acl.mdl.add_dataset_buffer(ds_in, in_data)
+
+        ds_out = acl.mdl.create_dataset()
+        out_data = acl.create_data_buffer(out_buf, self.det_out_size)
+        acl.mdl.add_dataset_buffer(ds_out, out_data)
+
+        ret = acl.mdl.execute(self.det_id, ds_in, ds_out)
+        if ret != 0:
+            raise RuntimeError(f"DET execute failed: {ret}")
+
+        out_elem = int(self.det_out_size) // 4  # float32
+        out_np = np.zeros((out_elem,), dtype=np.float32)
+        self._copy_d2h(out_np, out_buf, self.det_out_size)
+
+        # 释放资源
+        acl.destroy_data_buffer(in_data)
+        acl.destroy_data_buffer(out_data)
+        acl.mdl.destroy_dataset(ds_in)
+        acl.mdl.destroy_dataset(ds_out)
+        acl.rt.free(in_buf)
+        acl.rt.free(out_buf)
+
+        # reshape 成 det_out_shape
+        logits = out_np.reshape(self.det_out_shape)
+        # 常见 det_out_shape = (1,1,H,W)
+        if len(self.det_out_shape) == 4:
+            N, C, H, W = self.det_out_shape
+            if C == 1:
+                prob_map = logits[0, 0]          # (H,W)
+            else:
+                prob_map = logits[0, 0]          # 简化：取第一个通道
+        elif len(self.det_out_shape) == 3:
+            _, H, W = self.det_out_shape
+            prob_map = logits[0]
+        else:
+            # 兜底：按最后两维是 H,W
+            H, W = self.det_out_shape[-2], self.det_out_shape[-1]
+            prob_map = logits.reshape(H, W)
+
+        # ---- 简化版 DB 后处理：二值化 + contour + bbox ----
+        bitmap = (prob_map > self.det_thresh).astype(np.uint8) * 255
+
+        contours, _ = cv2.findContours(
+            bitmap, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE
+        )
+        boxes = []
+
+        if len(contours) == 0:
+            return boxes
+
+        scale_x = float(w0) / float(W)
+        scale_y = float(h0) / float(H)
+
+        for cnt in contours:
+            area = cv2.contourArea(cnt)
+            if area < self.det_min_area:
+                continue
+
+            x, y, w, h = cv2.boundingRect(cnt)
+            # 简单矩形框（4 点）
+            box = np.array(
+                [
+                    [x, y],
+                    [x + w, y],
+                    [x + w, y + h],
+                    [x, y + h],
+                ],
+                dtype=np.float32,
+            )
+            # 映射回原图坐标系
+            box[:, 0] *= scale_x
+            box[:, 1] *= scale_y
+
+            boxes.append(box)
+
+        return boxes
+
+    # ============================================================
+    # 按 box 从原图裁剪（简单矩形裁剪）
+    # ============================================================
+    def _crop_box(self, img_bgr, box):
+        """
+        box: (4,2)，原图坐标
+        返回裁剪后的子图（BGR）
+        """
+        h, w, _ = img_bgr.shape
+        xs = box[:, 0]
+        ys = box[:, 1]
+        x_min = int(max(0, np.floor(xs.min())))
+        x_max = int(min(w - 1, np.ceil(xs.max())))
+        y_min = int(max(0, np.floor(ys.min())))
+        y_max = int(min(h - 1, np.ceil(ys.max())))
+
+        if x_max <= x_min or y_max <= y_min:
+            return None
+
+        crop = img_bgr[y_min:y_max, x_min:x_max, :]
+        if crop.size == 0:
+            return None
+        return crop
+
+    # ============================================================
+    # REC 推理 + CTC 解码
+    # ============================================================
+    def _infer_rec(self, np_in):
+        try:
+            in_buf = self._malloc(self.rec_in_size)
+            out_buf = self._malloc(self.rec_out_size)
+
+            self._copy_h2d(in_buf, np_in)
+
+            ds_in = acl.mdl.create_dataset()
+            in_data = acl.create_data_buffer(in_buf, self.rec_in_size)
+            acl.mdl.add_dataset_buffer(ds_in, in_data)
+
+            ds_out = acl.mdl.create_dataset()
+            out_data = acl.create_data_buffer(out_buf, self.rec_out_size)
+            acl.mdl.add_dataset_buffer(ds_out, out_data)
+
+            ret = acl.mdl.execute(self.rec_id, ds_in, ds_out)
+            if ret != 0:
+                raise RuntimeError(f"REC execute failed: {ret}")
+
+            out_elem = int(self.rec_out_size) // 4  # float32
+            out_np = np.zeros((out_elem,), dtype=np.float32)
+            self._copy_d2h(out_np, out_buf, self.rec_out_size)
+
+            # 释放资源
+            acl.destroy_data_buffer(in_data)
+            acl.destroy_data_buffer(out_data)
+            acl.mdl.destroy_dataset(ds_in)
+            acl.mdl.destroy_dataset(ds_out)
+            acl.rt.free(in_buf)
+            acl.rt.free(out_buf)
+
+            # reshape 成 rec_out_shape
+            logits_3d = out_np.reshape(self.rec_out_shape)  # (1,40,6625) 之类
+
+            if len(self.rec_out_shape) == 3:
+                N, A, B = self.rec_out_shape
+                # 你这里 dims=[1,40,6625]，A<B → A 为 T，B 为 C
+                if A < B:
+                    T, C = A, B
+                    logits_2d = logits_3d[0]  # (40,6625)
+                else:
+                    # dims=[1,6625,40] 时
+                    C, T = A, B
+                    logits_2d = logits_3d[0].transpose(1, 0)  # (40,6625)
+            elif len(self.rec_out_shape) == 2:
+                logits_2d = logits_3d
+            else:
+                # 兜底：按最后一维为 C 展平
+                C = self.rec_out_shape[-1]
+                logits_2d = logits_3d.reshape(-1, C)
+
+            return self._ctc_decode(logits_2d)
+
+        except Exception as e:
+            print(f"[ERROR] Exception in _infer_rec: {repr(e)}")
+            traceback.print_exc()
+            raise
+
+    # ============================================================
+    # CTC Decode
+    # ============================================================
+    def _ctc_decode(self, logits):
+        """
+        logits: (T, num_classes)
+        CTC 贪心解码
+        """
+        T, C = logits.shape
+        print(f"[DEBUG] _ctc_decode logits.shape = {logits.shape}, blank_idx = {self.blank_idx}")
+
+        pred_idx = logits.argmax(axis=1)
+
+        text = []
+        prev = -1
+        for idx in pred_idx:
+            idx = int(idx)
+            if idx != prev and idx != self.blank_idx:
+                ch = self.char_dict.get(idx)
+                if ch:
+                    text.append(ch)
+            prev = idx
+
+        return "".join(text)
+
+    # ============================================================
+    # 对外 OCR 接口
+    # ============================================================
+    def ocr(self, img_bytes):
+        """
+        输入：图片 bytes
+        返回：[(text, score), ...]
+        """
+        img = self._decode(img_bytes)
+
+        # 1. DET：获取文本框
+        boxes = self._infer_det(img)
+        if not boxes:
+            # 如果没有检测到，fallback 整图
+            h, w, _ = img.shape
+            boxes = [
+                np.array(
+                    [[0, 0], [w - 1, 0], [w - 1, h - 1], [0, h - 1]],
+                    dtype=np.float32,
+                )
+            ]
+
+        results = []
+        for box in boxes:
+            crop = self._crop_box(img, box)
+            if crop is None:
+                continue
+
+            rec_x = self._pre_img(crop, self.rec_shape)
+            txt = self._infer_rec(rec_x)
+            if not txt:
+                continue
+
+            # 目前没有真实得分，这里先固定 1.0
+            results.append((txt, 1.0))
+
+        return results
+    
+    # ============================================================
+    # 资源释放
+    # ============================================================
+    def release(self):
+        if self._released:
+            return
+
+        print("[OCR] Releasing resources ...")
+
+        try:
+            acl.mdl.unload(self.det_id)
+        except Exception:
+            pass
+
+        try:
+            acl.mdl.unload(self.rec_id)
+        except Exception:
+            pass
+
+        try:
+            acl.mdl.destroy_desc(self.det_desc)
+            acl.mdl.destroy_desc(self.rec_desc)
+        except Exception:
+            pass
+
+        try:
+            acl.rt.destroy_context(self.context)
+            acl.rt.reset_device(self.device_id)
+        except Exception:
+            pass
+
+        try:
+            acl.finalize()
+        except Exception:
+            pass
+
+        self._released = True
+        print("[OCR] Released OK.")

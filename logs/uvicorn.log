@@ -1,0 +1,293 @@
+[ASR] ASR Engine initialized (stub version).
+
+[OCR] Initializing Ascend OCR Engine ...
+[ACL] init ...
+[ACL] init ret = 0
+[ACL] set_device = 0
+[ACL] create_context ret = 0, ctx = 187651382040816
+[MODEL] Loading DET = /home/ascend_ai_service/models/ch_PP-OCRv4_det_infer/ch_ppocrv4_det.om
+[MODEL] load DET ret = 0, det_id = 1
+[MODEL] Loading REC = /home/ascend_ai_service/models/ch_PP-OCRv4_rec_infer/ch_ppocrv4_rec.om
+[MODEL] load REC ret = 0, rec_id = 2
+[MODEL] Reading Input/Output Size ...
+[DEBUG] raw det_in_size  = 11059200
+[DEBUG] raw det_out_size = 3686400
+[DEBUG] raw rec_in_size  = 184320
+[DEBUG] raw rec_out_size = 1060000
+[MODEL] det_in_size  = 11059200
+[MODEL] det_out_size = 3686400
+[MODEL] rec_in_size  = 184320
+[MODEL] rec_out_size = 1060000
+[MODEL] Reading Input Dims ...
+[DEBUG] raw det_dims = ({'name': 'x', 'dimCount': 4, 'dims': [1, 3, 960, 960]}, 0)
+[DEBUG] raw rec_dims = ({'name': 'x', 'dimCount': 4, 'dims': [1, 3, 48, 320]}, 0)
+[DEBUG] ENTER _fix_input_shape: raw dims = ({'name': 'x', 'dimCount': 4, 'dims': [1, 3, 960, 960]}, 0)
+[DEBUG] ENTER _fix_input_shape: raw dims = ({'name': 'x', 'dimCount': 4, 'dims': [1, 3, 48, 320]}, 0)
+[MODEL] det_shape = (1, 3, 960, 960)
+[MODEL] rec_shape = (1, 3, 48, 320)
+[MODEL] Reading REC Output Dims ...
+[DEBUG] raw_rec_out_dims = ({'name': 'p2o.Softmax.2:0:softmax_11.tmp_0', 'dimCount': 3, 'dims': [1, 40, 6625]}, 0)
+[DEBUG] ENTER _fix_output_shape: raw dims = ({'name': 'p2o.Softmax.2:0:softmax_11.tmp_0', 'dimCount': 3, 'dims': [1, 40, 6625]}, 0)
+[MODEL] rec_out_shape = (1, 40, 6625)
+[DICT] Loading charset ...
+[DICT] Loaded 6623 characters
+[WARN] rec_out_shape[-1] (=6625) != len(char_dict)+1 (=6624)
+[OCR] Engine Ready.
+
+[DEBUG] _ctc_decode logits.shape = (40, 6625), blank_idx = 6623
+INFO:     127.0.0.1:59662 - "POST /ocr HTTP/1.1" 200 OK
+[DEBUG] _ctc_decode logits.shape = (40, 6625), blank_idx = 6623
+INFO:     127.0.0.1:60918 - "POST /ocr HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [3111363]
+INFO:     Started server process [3216452]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:18410 (Press CTRL+C to quit)
+[ASR] ASR Engine initialized (stub version).
+
+[OCR] Initializing Ascend OCR Engine ...
+[ACL] init ...
+[ACL] init ret = 0
+[ACL] set_device = 0
+[ACL] create_context ret = 0, ctx = 187651571658736
+[MODEL] Loading DET = /home/ascend_ai_service/models/ch_PP-OCRv4_det_infer/ch_ppocrv4_det.om
+[MODEL] load DET ret = 0, det_id = 1
+[MODEL] Loading REC = /home/ascend_ai_service/models/ch_PP-OCRv4_rec_infer/ch_ppocrv4_rec.om
+[MODEL] load REC ret = 0, rec_id = 2
+[MODEL] Reading Input/Output Size ...
+[DEBUG] raw det_in_size  = 11059200
+[DEBUG] raw det_out_size = 3686400
+[DEBUG] raw rec_in_size  = 184320
+[DEBUG] raw rec_out_size = 1060000
+[MODEL] det_in_size  = 11059200
+[MODEL] det_out_size = 3686400
+[MODEL] rec_in_size  = 184320
+[MODEL] rec_out_size = 1060000
+[MODEL] Reading Input Dims ...
+[DEBUG] raw det_dims = ({'name': 'x', 'dimCount': 4, 'dims': [1, 3, 960, 960]}, 0)
+[DEBUG] raw rec_dims = ({'name': 'x', 'dimCount': 4, 'dims': [1, 3, 48, 320]}, 0)
+[DEBUG] ENTER _fix_input_shape: raw dims = ({'name': 'x', 'dimCount': 4, 'dims': [1, 3, 960, 960]}, 0)
+[DEBUG] ENTER _fix_input_shape: raw dims = ({'name': 'x', 'dimCount': 4, 'dims': [1, 3, 48, 320]}, 0)
+[MODEL] det_shape = (1, 3, 960, 960)
+[MODEL] rec_shape = (1, 3, 48, 320)
+[MODEL] Reading DET Output Dims ...
+[DEBUG] raw_det_out_dims = ({'name': 'p2o.Sigmoid.0:0:sigmoid_0.tmp_0', 'dimCount': 4, 'dims': [1, 1, 960, 960]}, 0)
+[DEBUG] ENTER _fix_det_output_shape: raw dims = ({'name': 'p2o.Sigmoid.0:0:sigmoid_0.tmp_0', 'dimCount': 4, 'dims': [1, 1, 960, 960]}, 0)
+[MODEL] det_out_shape = (1, 1, 960, 960)
+[MODEL] Reading REC Output Dims ...
+[DEBUG] raw_rec_out_dims = ({'name': 'p2o.Softmax.2:0:softmax_11.tmp_0', 'dimCount': 3, 'dims': [1, 40, 6625]}, 0)
+[DEBUG] ENTER _fix_output_shape: raw dims = ({'name': 'p2o.Softmax.2:0:softmax_11.tmp_0', 'dimCount': 3, 'dims': [1, 40, 6625]}, 0)
+[MODEL] rec_out_shape = (1, 40, 6625)
+[DICT] Loading charset ...
+[DICT] Loaded 6623 characters
+[WARN] num_classes=6625 != len(char_dict)+1=6624
+[OCR] Engine Ready.
+
+[DEBUG] _ctc_decode logits.shape = (40, 6625), blank_idx = 6624
+INFO:     127.0.0.1:37824 - "POST /ocr HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [3216452]
+INFO:     Started server process [3256006]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:18410 (Press CTRL+C to quit)
+[ASR] ASR Engine initialized (stub version).
+
+[OCR] Initializing Ascend OCR Engine ...
+[ACL] init ...
+[ACL] init ret = 0
+[ACL] set_device = 0
+[ACL] create_context ret = 0, ctx = 187650552058784
+[MODEL] Loading DET = /home/ascend_ai_service/models/ch_PP-OCRv4_det_infer/ch_ppocrv4_det.om
+[MODEL] load DET ret = 0, det_id = 1
+[MODEL] Loading REC = /home/ascend_ai_service/models/ch_PP-OCRv4_rec_infer/ch_ppocrv4_rec.om
+[MODEL] load REC ret = 0, rec_id = 2
+[MODEL] Reading Input/Output Size ...
+[DEBUG] raw det_in_size  = 11059200
+[DEBUG] raw det_out_size = 3686400
+[DEBUG] raw rec_in_size  = 184320
+[DEBUG] raw rec_out_size = 1060000
+[MODEL] det_in_size  = 11059200
+[MODEL] det_out_size = 3686400
+[MODEL] rec_in_size  = 184320
+[MODEL] rec_out_size = 1060000
+[MODEL] Reading Input Dims ...
+[DEBUG] raw det_dims = ({'name': 'x', 'dimCount': 4, 'dims': [1, 3, 960, 960]}, 0)
+[DEBUG] raw rec_dims = ({'name': 'x', 'dimCount': 4, 'dims': [1, 3, 48, 320]}, 0)
+[DEBUG] ENTER _fix_input_shape: raw dims = ({'name': 'x', 'dimCount': 4, 'dims': [1, 3, 960, 960]}, 0)
+[DEBUG] ENTER _fix_input_shape: raw dims = ({'name': 'x', 'dimCount': 4, 'dims': [1, 3, 48, 320]}, 0)
+[MODEL] det_shape = (1, 3, 960, 960)
+[MODEL] rec_shape = (1, 3, 48, 320)
+[MODEL] Reading DET Output Dims ...
+[DEBUG] raw_det_out_dims = ({'name': 'p2o.Sigmoid.0:0:sigmoid_0.tmp_0', 'dimCount': 4, 'dims': [1, 1, 960, 960]}, 0)
+[DEBUG] ENTER _fix_det_output_shape: raw dims = ({'name': 'p2o.Sigmoid.0:0:sigmoid_0.tmp_0', 'dimCount': 4, 'dims': [1, 1, 960, 960]}, 0)
+[MODEL] det_out_shape = (1, 1, 960, 960)
+[MODEL] Reading REC Output Dims ...
+[DEBUG] raw_rec_out_dims = ({'name': 'p2o.Softmax.2:0:softmax_11.tmp_0', 'dimCount': 3, 'dims': [1, 40, 6625]}, 0)
+[DEBUG] ENTER _fix_output_shape: raw dims = ({'name': 'p2o.Softmax.2:0:softmax_11.tmp_0', 'dimCount': 3, 'dims': [1, 40, 6625]}, 0)
+[MODEL] rec_out_shape = (1, 40, 6625)
+[DICT] Loading charset ...
+[DICT] Loaded 6623 characters
+[WARN] num_classes=6625 != len(char_dict)+1=6624
+[OCR] Engine Ready.
+
+[DEBUG] _ctc_decode logits.shape = (40, 6625), blank_idx = 6624
+INFO:     127.0.0.1:57894 - "POST /ocr HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [3256006]
+INFO:     Started server process [3555593]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:18410 (Press CTRL+C to quit)
+[ASR] ASR Engine initialized (stub version).
+
+[OCR] Initializing Ascend OCR Engine ...
+[ACL] init ...
+[ACL] init ret = 0
+[ACL] set_device = 0
+[ACL] create_context ret = 0, ctx = 187650596073664
+[MODEL] Loading DET = /home/ascend_ai_service/models/ch_PP-OCRv4_det_infer/ch_ppocrv4_det.om
+[MODEL] load DET ret = 0, det_id = 1
+[MODEL] Loading REC = /home/ascend_ai_service/models/ch_PP-OCRv4_rec_infer/ch_ppocrv4_rec.om
+[MODEL] load REC ret = 0, rec_id = 2
+[MODEL] Reading Input/Output Size ...
+[DEBUG] raw det_in_size  = 11059200
+[DEBUG] raw det_out_size = 3686400
+[DEBUG] raw rec_in_size  = 184320
+[DEBUG] raw rec_out_size = 1060000
+[MODEL] det_in_size  = 11059200
+[MODEL] det_out_size = 3686400
+[MODEL] rec_in_size  = 184320
+[MODEL] rec_out_size = 1060000
+[MODEL] Reading Input Dims ...
+[DEBUG] raw det_dims = ({'name': 'x', 'dimCount': 4, 'dims': [1, 3, 960, 960]}, 0)
+[DEBUG] raw rec_dims = ({'name': 'x', 'dimCount': 4, 'dims': [1, 3, 48, 320]}, 0)
+[DEBUG] ENTER _fix_input_shape: raw dims = ({'name': 'x', 'dimCount': 4, 'dims': [1, 3, 960, 960]}, 0)
+[DEBUG] ENTER _fix_input_shape: raw dims = ({'name': 'x', 'dimCount': 4, 'dims': [1, 3, 48, 320]}, 0)
+[MODEL] det_shape = (1, 3, 960, 960)
+[MODEL] rec_shape = (1, 3, 48, 320)
+[MODEL] Reading DET Output Dims ...
+[DEBUG] raw_det_out_dims = ({'name': 'p2o.Sigmoid.0:0:sigmoid_0.tmp_0', 'dimCount': 4, 'dims': [1, 1, 960, 960]}, 0)
+[DEBUG] ENTER _fix_det_output_shape: raw dims = ({'name': 'p2o.Sigmoid.0:0:sigmoid_0.tmp_0', 'dimCount': 4, 'dims': [1, 1, 960, 960]}, 0)
+[MODEL] det_out_shape = (1, 1, 960, 960)
+[MODEL] Reading REC Output Dims ...
+[DEBUG] raw_rec_out_dims = ({'name': 'p2o.Softmax.2:0:softmax_11.tmp_0', 'dimCount': 3, 'dims': [1, 40, 6625]}, 0)
+[DEBUG] ENTER _fix_output_shape: raw dims = ({'name': 'p2o.Softmax.2:0:softmax_11.tmp_0', 'dimCount': 3, 'dims': [1, 40, 6625]}, 0)
+[MODEL] rec_out_shape = (1, 40, 6625)
+[DICT] Loading charset ...
+[DICT] Loaded 6624 characters
+[OCR] Engine Ready.
+
+[DEBUG] _ctc_decode logits.shape = (40, 6625), blank_idx = 6624
+INFO:     127.0.0.1:48248 - "POST /ocr HTTP/1.1" 200 OK
+[DEBUG] _ctc_decode logits.shape = (40, 6625), blank_idx = 6624
+INFO:     127.0.0.1:36810 - "POST /ocr HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [3555593]
+INFO:     Started server process [3610703]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:18410 (Press CTRL+C to quit)
+[ASR] ASR Engine initialized (stub version).
+
+[OCR] Initializing Ascend OCR Engine ...
+[ACL] init ...
+[ACL] init ret = 0
+[ACL] set_device = 0
+[ACL] create_context ret = 0, ctx = 187651541823824
+[MODEL] Loading DET = /home/ascend_ai_service/models/ch_PP-OCRv4_det_infer/ch_ppocrv4_det.om
+[MODEL] load DET ret = 0, det_id = 1
+[MODEL] Loading REC = /home/ascend_ai_service/models/ch_PP-OCRv4_rec_infer/ch_ppocrv4_rec.om
+[MODEL] load REC ret = 0, rec_id = 2
+[MODEL] Reading Input/Output Size ...
+[DEBUG] raw det_in_size  = 11059200
+[DEBUG] raw det_out_size = 3686400
+[DEBUG] raw rec_in_size  = 184320
+[DEBUG] raw rec_out_size = 1060000
+[MODEL] det_in_size  = 11059200
+[MODEL] det_out_size = 3686400
+[MODEL] rec_in_size  = 184320
+[MODEL] rec_out_size = 1060000
+[MODEL] Reading Input Dims ...
+[DEBUG] raw det_dims = ({'name': 'x', 'dimCount': 4, 'dims': [1, 3, 960, 960]}, 0)
+[DEBUG] raw rec_dims = ({'name': 'x', 'dimCount': 4, 'dims': [1, 3, 48, 320]}, 0)
+[DEBUG] ENTER _fix_input_shape: raw dims = ({'name': 'x', 'dimCount': 4, 'dims': [1, 3, 960, 960]}, 0)
+[DEBUG] ENTER _fix_input_shape: raw dims = ({'name': 'x', 'dimCount': 4, 'dims': [1, 3, 48, 320]}, 0)
+[MODEL] det_shape = (1, 3, 960, 960)
+[MODEL] rec_shape = (1, 3, 48, 320)
+[MODEL] Reading DET Output Dims ...
+[DEBUG] raw_det_out_dims = ({'name': 'p2o.Sigmoid.0:0:sigmoid_0.tmp_0', 'dimCount': 4, 'dims': [1, 1, 960, 960]}, 0)
+[DEBUG] ENTER _fix_det_output_shape: raw dims = ({'name': 'p2o.Sigmoid.0:0:sigmoid_0.tmp_0', 'dimCount': 4, 'dims': [1, 1, 960, 960]}, 0)
+[MODEL] det_out_shape = (1, 1, 960, 960)
+[MODEL] Reading REC Output Dims ...
+[DEBUG] raw_rec_out_dims = ({'name': 'p2o.Softmax.2:0:softmax_11.tmp_0', 'dimCount': 3, 'dims': [1, 40, 6625]}, 0)
+[DEBUG] ENTER _fix_output_shape: raw dims = ({'name': 'p2o.Softmax.2:0:softmax_11.tmp_0', 'dimCount': 3, 'dims': [1, 40, 6625]}, 0)
+[MODEL] rec_out_shape = (1, 40, 6625)
+[DICT] Loading charset ...
+[DICT] Loaded 6624 characters
+[OCR] Engine Ready.
+
+[DEBUG] _ctc_decode logits.shape = (40, 6625), blank_idx = 6624
+INFO:     127.0.0.1:59270 - "POST /ocr HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [3610703]
+INFO:     Started server process [3647228]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:18410 (Press CTRL+C to quit)
+[ASR] ASR Engine initialized (stub version).
+
+[OCR] Initializing Ascend OCR Engine ...
+[ACL] init ...
+[ACL] init ret = 0
+[ACL] set_device = 0
+[ACL] create_context ret = 0, ctx = 187651009622016
+[MODEL] Loading DET = /home/ascend_ai_service/models/ch_PP-OCRv4_det_infer/ch_ppocrv4_det.om
+[MODEL] load DET ret = 0, det_id = 1
+[MODEL] Loading REC = /home/ascend_ai_service/models/ch_PP-OCRv4_rec_infer/ch_ppocrv4_rec.om
+[MODEL] load REC ret = 0, rec_id = 2
+[MODEL] Reading Input/Output Size ...
+[DEBUG] raw det_in_size  = 11059200
+[DEBUG] raw det_out_size = 3686400
+[DEBUG] raw rec_in_size  = 184320
+[DEBUG] raw rec_out_size = 1060000
+[MODEL] det_in_size  = 11059200
+[MODEL] det_out_size = 3686400
+[MODEL] rec_in_size  = 184320
+[MODEL] rec_out_size = 1060000
+[MODEL] Reading Input Dims ...
+[DEBUG] raw det_dims = ({'name': 'x', 'dimCount': 4, 'dims': [1, 3, 960, 960]}, 0)
+[DEBUG] raw rec_dims = ({'name': 'x', 'dimCount': 4, 'dims': [1, 3, 48, 320]}, 0)
+[DEBUG] ENTER _fix_input_shape: raw dims = ({'name': 'x', 'dimCount': 4, 'dims': [1, 3, 960, 960]}, 0)
+[DEBUG] ENTER _fix_input_shape: raw dims = ({'name': 'x', 'dimCount': 4, 'dims': [1, 3, 48, 320]}, 0)
+[MODEL] det_shape = (1, 3, 960, 960)
+[MODEL] rec_shape = (1, 3, 48, 320)
+[MODEL] Reading DET Output Dims ...
+[DEBUG] raw_det_out_dims = ({'name': 'p2o.Sigmoid.0:0:sigmoid_0.tmp_0', 'dimCount': 4, 'dims': [1, 1, 960, 960]}, 0)
+[DEBUG] ENTER _fix_det_output_shape: raw dims = ({'name': 'p2o.Sigmoid.0:0:sigmoid_0.tmp_0', 'dimCount': 4, 'dims': [1, 1, 960, 960]}, 0)
+[MODEL] det_out_shape = (1, 1, 960, 960)
+[MODEL] Reading REC Output Dims ...
+[DEBUG] raw_rec_out_dims = ({'name': 'p2o.Softmax.2:0:softmax_11.tmp_0', 'dimCount': 3, 'dims': [1, 40, 6625]}, 0)
+[DEBUG] ENTER _fix_output_shape: raw dims = ({'name': 'p2o.Softmax.2:0:softmax_11.tmp_0', 'dimCount': 3, 'dims': [1, 40, 6625]}, 0)
+[MODEL] rec_out_shape = (1, 40, 6625)
+[DICT] Loading charset ...
+[DICT] Loaded 6624 characters
+[OCR] Engine Ready.
+
+[DEBUG] _ctc_decode logits.shape = (40, 6625), blank_idx = 6624
+INFO:     127.0.0.1:45524 - "POST /ocr HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [3647228]

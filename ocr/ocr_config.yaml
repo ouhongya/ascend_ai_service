@@ -1,0 +1,16 @@
+enable_cls: true
+
+det:
+  model_path: /home/ascend_ai_service/models/ch_PP-OCRv4_det_infer/ch_ppocrv4_det.om
+  det_thresh: 0.3
+  det_box_thresh: 0.5
+  det_min_area: 10
+
+cls:
+  model_path: /home/ascend_ai_service/models/cls_infer/cls.om
+
+rec:
+  model_path: /home/ascend_ai_service/models/ch_PP-OCRv4_rec_infer/ch_ppocrv4_rec.om
+  dict_path: /home/ascend_ai_service/resources/ppocr_keys_v1.txt
+  rec_height: 48
+  rec_width: 320
